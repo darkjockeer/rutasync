@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../dominio/entrega.dart';
 import '../comun/firma.dart';
@@ -94,10 +95,31 @@ class _DetalleEntregaState extends State<DetalleEntrega> {
           'pedido ${e.id}',
           style: const TextStyle(color: Paleta.tintaSuave),
         ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => _abrirMapa(e),
+            icon: const Icon(Icons.map_outlined, size: 20),
+            label: const Text('Abrir en Maps'),
+          ),
+        ),
         const SizedBox(height: 18),
         ...e.pendiente ? _formulario() : _resumen(e),
       ],
     );
+  }
+
+  Future<void> _abrirMapa(Entrega e) async {
+    final url = Uri.https('www.google.com', '/maps/search/', {
+      'api': '1',
+      'query': '${e.direccion}, ${e.comuna}',
+    });
+    final abierto = await launchUrl(url, mode: LaunchMode.externalApplication);
+    if (!abierto && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo abrir Maps')),
+      );
+    }
   }
 
   List<Widget> _formulario() => [
