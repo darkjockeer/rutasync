@@ -41,6 +41,13 @@ jobs:
           channel: stable
           cache: true
       - run: flutter build web --release --no-web-resources-cdn --base-href /rutasync/
+      - name: Evitar que el navegador muestre una version anterior
+        run: |
+          version=${GITHUB_SHA::8}
+          sed -i "s/\"mainJsPath\":\"main.dart.js\"/\"mainJsPath\":\"main.dart.js?v=$version\"/" build/web/flutter_bootstrap.js
+          sed -i "s/flutter_bootstrap.js\"/flutter_bootstrap.js?v=$version\"/" build/web/index.html
+          grep -q "main.dart.js?v=$version" build/web/flutter_bootstrap.js
+          grep -q "flutter_bootstrap.js?v=$version" build/web/index.html
       - uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
