@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <base href="/rutasync/">
+  <meta charset="UTF-8">
+  <title>RutaSync: entregas que siguen funcionando sin internet</title>
+  <meta name="description" content="Demo en Flutter: corta el internet, registra entregas y mira cómo todo se sincroniza al reconectar.">
+  <meta name="theme-color" content="#FFFFFF">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="RutaSync: entregas que siguen funcionando sin internet">
+  <meta property="og:description" content="Demo en Flutter: corta el internet, registra entregas y mira cómo todo se sincroniza al reconectar.">
+  <meta property="og:url" content="https://darkjockeer.github.io/rutasync/">
+  <meta property="og:image" content="https://darkjockeer.github.io/rutasync/vista-previa.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="es_CL">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="RutaSync">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    body { margin: 0; background: #FFFFFF; }
+    #cargando { position: fixed; inset: 0; display: grid; place-items: center;
+      color: #5A687C; font: 16px system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <div id="cargando">Cargando RutaSync</div>
+  <noscript>Esta demo necesita JavaScript.</noscript>
+  <script>
+    addEventListener('flutter-first-frame', () =>
+      document.getElementById('cargando').remove());
+  </script>
+  <script src="flutter_bootstrap.js?v=20b5fd31" async></script>
+</body>
+</html>
