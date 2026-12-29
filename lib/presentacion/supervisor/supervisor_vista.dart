@@ -4,8 +4,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../dominio/entrega.dart';
 import '../comun/tema.dart';
+import 'estado_parada.dart';
 import 'mapa_ruta.dart';
 import 'panel_cubit.dart';
+
+/// Alto de una fila de paradas en la cuadrícula.
+const _altoFila = 142.0;
 
 /// Lo que ve la oficina. Solo muestra lo que ya llegó al servidor.
 class SupervisorVista extends StatelessWidget {
@@ -30,43 +34,36 @@ class SupervisorVista extends StatelessWidget {
         _ => 1,
       };
       return ListView(
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: EdgeInsets.only(bottom: compacto ? 24 : 0),
         children: [
           if (compacto)
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
               child: _Avance(panel: panel),
             ),
-          Stack(children: [
-            MapaRuta(entregas: panel.entregas, compacto: compacto),
-            if (!compacto)
+          MapaRuta(
+            entregas: panel.entregas,
+            altoDisponible: compacto
+                ? double.infinity
+                : limites.maxHeight -
+                    _altoFila * (panel.entregas.length / columnas).ceil(),
+            compacto: compacto,
+            encima: [
+              if (!compacto)
+                Positioned(
+                  left: margenIzquierdo + 24,
+                  top: 22,
+                  child: _TarjetaAvance(panel: panel),
+                ),
               Positioned(
                 left: margenIzquierdo + 24,
-                top: 22,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 15),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Paleta.tinta.withValues(alpha: .14),
-                        blurRadius: 28,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: _Avance(panel: panel),
-                ),
+                right: 24,
+                bottom: 24,
+                child: Center(child: aviso),
               ),
-            Positioned(
-              left: margenIzquierdo + 24,
-              right: 24,
-              bottom: 24,
-              child: Center(child: aviso),
-            ),
-            const Positioned(right: 6, bottom: 3, child: _Creditos()),
-          ]),
+              const Positioned(right: 6, bottom: 3, child: _Creditos()),
+            ],
+          ),
           Padding(
             padding: EdgeInsets.only(left: margenIzquierdo),
             child: _Paradas(entregas: panel.entregas, columnas: columnas),
@@ -75,6 +72,29 @@ class SupervisorVista extends StatelessWidget {
       );
     });
   }
+}
+
+class _TarjetaAvance extends StatelessWidget {
+  const _TarjetaAvance({required this.panel});
+
+  final PanelEstado panel;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 15),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: [
+            BoxShadow(
+              color: Paleta.tinta.withValues(alpha: .14),
+              blurRadius: 28,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: _Avance(panel: panel),
+      );
 }
 
 class _Avance extends StatelessWidget {
@@ -175,7 +195,7 @@ class _Parada extends StatelessWidget {
     final foto = e.foto;
     const linea = BorderSide(color: Paleta.linea);
     return Container(
-      constraints: BoxConstraints(minHeight: alta ? 142 : 0),
+      constraints: BoxConstraints(minHeight: alta ? _altoFila : 0),
       padding: const EdgeInsets.fromLTRB(18, 16, 14, 12),
       decoration: BoxDecoration(
         border: Border(bottom: linea, right: ultima ? BorderSide.none : linea),
@@ -195,7 +215,8 @@ class _Parada extends StatelessWidget {
                 style: senal(18, alto: 1.15),
               ),
               const SizedBox(height: 3),
-              ...e.pendiente ? _pendiente(context, e) : _cerrada(e),
+              EstadoParada(entrega: e),
+              if (e.pendiente) _cancelar(context),
             ],
           ),
         ),
@@ -214,21 +235,9 @@ class _Parada extends StatelessWidget {
     );
   }
 
-  List<Widget> _pendiente(BuildContext context, Entrega e) {
-    final tarde = e.atrasada(DateTime.now());
-    return [
-      Text(
-        tarde
-            ? 'Atrasada, era a las ${hora(e.limite)}'
-            : 'Antes de las ${hora(e.limite)}',
-        style: tarde
-            ? const TextStyle(
-                color: Paleta.sinSenalTexto, fontWeight: FontWeight.w600)
-            : const TextStyle(color: Paleta.gris),
-      ),
-      TextButton(
-        key: Key('cancelar-${e.id}'),
-        onPressed: () => context.read<PanelCubit>().cancelar(e.id),
+  Widget _cancelar(BuildContext context) => TextButton(
+        key: Key('cancelar-${entrega.id}'),
+        onPressed: () => context.read<PanelCubit>().cancelar(entrega.id),
         style: TextButton.styleFrom(
           foregroundColor: Paleta.gris,
           padding: EdgeInsets.zero,
@@ -241,30 +250,5 @@ class _Parada extends StatelessWidget {
           ),
         ),
         child: const Text('Cancelar'),
-      ),
-    ];
-  }
-
-  List<Widget> _cerrada(Entrega e) {
-    final quien = e.recibe == null ? e.motivo : 'Recibió ${e.recibe}';
-    return [
-      Text(
-        e.enRevision ? 'En revisión' : e.estado.nombre,
-        style: TextStyle(
-          color: e.enRevision ? Paleta.violeta : e.estado.color,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-      if (e.enRevision)
-        const Text('La cancelaste, pero ya estaba hecha.',
-            style: TextStyle(color: Paleta.gris))
-      else if (quien != null)
-        Text(quien, style: const TextStyle(color: Paleta.gris)),
-      if (e.hechaSinSenal)
-        Text(
-          'Hecha sin señal, llegó ${duracion(e.desfase)} después',
-          style: const TextStyle(color: Paleta.sinSenalTexto),
-        ),
-    ];
-  }
+      );
 }

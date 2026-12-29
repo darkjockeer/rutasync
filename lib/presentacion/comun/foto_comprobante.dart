@@ -37,10 +37,12 @@ class PanelFoto extends StatelessWidget {
 }
 
 class FotoComprobante extends StatelessWidget {
-  const FotoComprobante({super.key, required this.foto, this.tomadaEn});
+  const FotoComprobante(
+      {super.key, required this.foto, this.tomadaEn, this.alto = 172});
 
   final String foto;
   final DateTime? tomadaEn;
+  final double alto;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +50,7 @@ class FotoComprobante extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
       child: SizedBox(
-        height: 172,
+        height: alto,
         width: double.infinity,
         child: Stack(fit: StackFit.expand, children: [
           Image.asset(foto,

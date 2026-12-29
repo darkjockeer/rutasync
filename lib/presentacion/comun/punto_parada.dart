@@ -5,10 +5,18 @@ import 'tema.dart';
 
 /// El número de la parada o, si ya se cerró, cómo terminó.
 class PuntoParada extends StatelessWidget {
-  const PuntoParada({super.key, required this.entrega, this.diametro = 30});
+  const PuntoParada({
+    super.key,
+    required this.entrega,
+    this.diametro = 30,
+    this.elegida = false,
+  });
 
   final Entrega entrega;
   final double diametro;
+
+  /// Con la ficha abierta en el mapa.
+  final bool elegida;
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +39,9 @@ class PuntoParada extends StatelessWidget {
           color: e.pendiente ? Paleta.tinta : Colors.white,
         ),
         boxShadow: [
+          if (elegida)
+            BoxShadow(
+                color: Paleta.ruta.withValues(alpha: .38), spreadRadius: 6),
           BoxShadow(
             color: Paleta.tinta.withValues(alpha: .25),
             blurRadius: 6,

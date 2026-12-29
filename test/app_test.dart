@@ -48,6 +48,29 @@ void main() {
     expect(find.bySemanticsLabel('Foto del comprobante'), findsOneWidget);
   });
 
+  testWidgets('al tocar una parada del mapa se abre su ficha', (tester) async {
+    await abrir(tester, const Size(1920, 940));
+    await tester.tap(find.byKey(const Key('punto-RS-1047')));
+    await tester.pumpAndSettle();
+    expect(find.text('6 bultos, pedido RS-1047'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('punto-RS-1043')));
+    await tester.pumpAndSettle();
+    expect(find.text('6 bultos, pedido RS-1047'), findsNothing);
+    expect(find.text('1 bulto, pedido RS-1043'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('cerrar-ficha')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 bulto, pedido RS-1043'), findsNothing);
+  });
+
+  testWidgets('en una pantalla grande se ve todo sin desplazarse',
+      (tester) async {
+    await abrir(tester, const Size(1920, 940));
+    final ultima = find.byKey(const Key('cancelar-RS-1048'));
+    expect(tester.getBottomLeft(ultima).dy, lessThan(940));
+  });
+
   testWidgets('en un teléfono usa pestañas y no se desborda', (tester) async {
     await abrir(tester, const Size(360, 740));
     expect(find.text('Registrar entrega'), findsOneWidget);
@@ -55,6 +78,10 @@ void main() {
     await tester.tap(find.text('Supervisor'));
     await tester.pumpAndSettle();
     expect(find.text('0 de 8 paradas cerradas'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('punto-RS-1045')));
+    await tester.pumpAndSettle();
+    expect(find.text('4 bultos, pedido RS-1045'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
