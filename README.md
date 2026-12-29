@@ -10,12 +10,12 @@ App de entregas en terreno que sigue funcionando sin internet. El repartidor reg
 
 ## Pruébala en un minuto
 
-1. Presiona **Cortar internet**.
-2. En el teléfono, abre una parada, escanea el paquete, firma y confirma.
+1. Presiona **Cortar señal**.
+2. En el teléfono, presiona **Registrar entrega**: escanea el paquete, tómale una foto, escribe quién recibe, firma y confirma.
 3. Mira el panel: el supervisor todavía no sabe nada.
 4. Presiona **Reconectar** y mira cómo llega todo, en orden.
 
-Si prefieres mirar, **Ver demo guiada** hace el recorrido completo y además provoca un conflicto.
+Si prefieres mirar, **Ver demo** hace el recorrido completo y además provoca un conflicto.
 
 ## El problema
 
@@ -51,11 +51,11 @@ El corazón del proyecto es [`entregas_repositorio_local.dart`](lib/datos/entreg
 - **Reintentos con espera creciente.** Si el servidor falla, no se lo satura.
 - **BLoC para la ruta y Cubit para lo simple.** Las pantallas no saben si hay internet.
 
-![Después de reconectar: tres entregas sincronizadas y una en revisión](docs/sincronizado.png)
+![Después de reconectar, el tramo hecho sin señal queda en amarillo y cada parada llega con su foto](docs/sincronizado.png)
 
 ## Qué es simulado
 
-Es un proyecto demostrativo. El servidor, la conexión y la lectura del código de barras están simulados dentro de la app, y los clientes son inventados. Los contratos de [`contratos.dart`](lib/dominio/contratos.dart) permiten reemplazarlos por una API real, el estado de red del teléfono y la cámara sin tocar las pantallas.
+Es un proyecto demostrativo. El servidor, la conexión, la cámara y la lectura del código de barras están simulados dentro de la app. Los clientes y las direcciones son inventados, así que los puntos del mapa son aproximados; las calles y los edificios son reales. Los contratos de [`contratos.dart`](lib/dominio/contratos.dart) permiten reemplazarlos por una API real, el estado de red del teléfono y la cámara sin tocar las pantallas.
 
 ## Ejecutarla
 
@@ -69,6 +69,8 @@ flutter test
 
 Cada cambio en `main` pasa por formato, análisis y pruebas. Si todo está bien, se publica la demo y se genera el APK de Android.
 
-## Tipografía
+## Créditos
 
-Barlow, de Jeremy Tribby, con licencia [SIL Open Font License](assets/fuentes/OFL.txt).
+- Mapas: [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://www.openmaptiles.org), datos de [OpenStreetMap](https://www.openstreetmap.org/copyright).
+- Fotografías: Unsplash. El detalle está en [CREDITOS.txt](assets/CREDITOS.txt).
+- Tipografía: Barlow, de Jeremy Tribby, con licencia [SIL Open Font License](assets/fuentes/OFL.txt).

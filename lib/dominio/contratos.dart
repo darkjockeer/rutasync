@@ -33,8 +33,9 @@ abstract interface class EntregasRepositorio {
   Ruta get actual;
   Stream<Ruta> observar();
   Future<void> cargar();
-  Future<void> confirmar(String id, {required String recibe, Firma firma});
-  Future<void> marcarFallida(String id, {required String motivo});
+  Future<void> confirmar(String id,
+      {required String recibe, String? foto, Firma firma});
+  Future<void> marcarFallida(String id, {required String motivo, String? foto});
   Future<void> sincronizar();
   Future<void> cerrar();
 }

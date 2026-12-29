@@ -16,11 +16,10 @@ class Entrega extends Equatable {
     required this.comuna,
     required this.bultos,
     required this.limite,
-    required this.x,
-    required this.y,
     this.estado = EstadoEntrega.pendiente,
     this.recibe,
     this.motivo,
+    this.foto,
     this.firma = const [],
     this.registradaEn,
     this.recibidaEn,
@@ -36,11 +35,10 @@ class Entrega extends Equatable {
         comuna: j['comuna'] as String,
         bultos: j['bultos'] as int,
         limite: DateTime.parse(j['limite'] as String),
-        x: (j['x'] as num).toDouble(),
-        y: (j['y'] as num).toDouble(),
         estado: EstadoEntrega.values.byName(j['estado'] as String),
         recibe: j['recibe'] as String?,
         motivo: j['motivo'] as String?,
+        foto: j['foto'] as String?,
         firma: firmaDesdeJson(j['firma']),
         registradaEn: _fecha(j['registradaEn']),
         recibidaEn: _fecha(j['recibidaEn']),
@@ -58,13 +56,12 @@ class Entrega extends Equatable {
   /// Hora comprometida con el cliente.
   final DateTime limite;
 
-  /// Posición en el mapa esquemático, entre 0 y 1.
-  final double x;
-  final double y;
-
   final EstadoEntrega estado;
   final String? recibe;
   final String? motivo;
+
+  /// Dónde quedó la foto del comprobante.
+  final String? foto;
   final Firma firma;
 
   /// Hora en que el repartidor la cerró en su teléfono.
@@ -83,6 +80,9 @@ class Entrega extends Equatable {
 
   bool atrasada(DateTime ahora) => pendiente && ahora.isAfter(limite);
 
+  /// Se registró sin señal y el servidor lo supo después.
+  bool get hechaSinSenal => desfase.inSeconds >= 2;
+
   /// Cuánto tardó el servidor en enterarse.
   Duration get desfase => registradaEn == null || recibidaEn == null
       ? Duration.zero
@@ -92,6 +92,7 @@ class Entrega extends Equatable {
     EstadoEntrega? estado,
     String? recibe,
     String? motivo,
+    String? foto,
     Firma? firma,
     DateTime? registradaEn,
     DateTime? recibidaEn,
@@ -106,11 +107,10 @@ class Entrega extends Equatable {
         comuna: comuna,
         bultos: bultos,
         limite: limite,
-        x: x,
-        y: y,
         estado: estado ?? this.estado,
         recibe: recibe ?? this.recibe,
         motivo: motivo ?? this.motivo,
+        foto: foto ?? this.foto,
         firma: firma ?? this.firma,
         registradaEn: registradaEn ?? this.registradaEn,
         recibidaEn: recibidaEn ?? this.recibidaEn,
@@ -126,11 +126,10 @@ class Entrega extends Equatable {
         'comuna': comuna,
         'bultos': bultos,
         'limite': limite.toIso8601String(),
-        'x': x,
-        'y': y,
         'estado': estado.name,
         'recibe': recibe,
         'motivo': motivo,
+        'foto': foto,
         'firma': firma,
         'registradaEn': registradaEn?.toIso8601String(),
         'recibidaEn': recibidaEn?.toIso8601String(),
@@ -144,6 +143,7 @@ class Entrega extends Equatable {
         estado,
         recibe,
         motivo,
+        foto,
         firma,
         registradaEn,
         recibidaEn,

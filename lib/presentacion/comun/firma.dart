@@ -62,15 +62,15 @@ class DibujoFirma extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Paleta.papelBorde),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Paleta.borde),
         ),
         child: CustomPaint(
           painter: _PintorFirma(firma),
           child: firma.isEmpty
               ? const Center(
-                  child: Text('Firma aquí',
-                      style: TextStyle(color: Paleta.tintaSuave)))
+                  child:
+                      Text('Firma aquí', style: TextStyle(color: Paleta.gris)))
               : const SizedBox.expand(),
         ),
       );

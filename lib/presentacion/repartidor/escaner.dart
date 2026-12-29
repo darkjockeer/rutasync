@@ -40,9 +40,9 @@ class _EscanerState extends State<Escaner> with SingleTickerProviderStateMixin {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
-            color: widget.listo ? Paleta.verde : Paleta.papelBorde,
+            color: widget.listo ? Paleta.verde : Paleta.borde,
             width: widget.listo ? 2 : 1),
       ),
       child: Row(children: [
@@ -65,7 +65,7 @@ class _EscanerState extends State<Escaner> with SingleTickerProviderStateMixin {
                   const SizedBox(width: 6),
                   Text('Leído', style: senal(17, color: Paleta.verde)),
                 ])
-              : FilledButton(
+              : OutlinedButton(
                   key: const Key('escanear'),
                   onPressed: () => _laser.forward(from: 0),
                   child: const Text('Escanear'),

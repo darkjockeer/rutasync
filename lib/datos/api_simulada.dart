@@ -60,6 +60,7 @@ class ApiSimulada implements ApiEntregas {
       estado: operacion.estado,
       recibe: operacion.recibe,
       motivo: operacion.motivo,
+      foto: operacion.foto,
       firma: operacion.firma,
       registradaEn: operacion.creadaEn,
       recibidaEn: _ahora(),

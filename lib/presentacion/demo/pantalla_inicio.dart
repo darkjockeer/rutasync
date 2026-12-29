@@ -36,19 +36,23 @@ class _PantallaInicioState extends State<PantallaInicio> {
   Widget build(BuildContext context) {
     final ancha = MediaQuery.sizeOf(context).width >= 1000;
     return Scaffold(
-      backgroundColor: Paleta.asfalto,
       body: SafeArea(
         child: Column(children: [
-          ancha ? _barraAncha() : _barraAngosta(),
-          _Paso(texto: widget.paso, alCerrar: widget.alCerrarPaso),
+          DecoratedBox(
+            decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: Paleta.linea))),
+            child: ancha ? _barraAncha() : _barraAngosta(),
+          ),
+          if (!ancha) _avisoAngosto(),
           Expanded(child: ancha ? _ladoALado() : _pestanas()),
         ]),
       ),
       bottomNavigationBar: ancha
           ? null
           : NavigationBar(
-              backgroundColor: Paleta.papel,
-              indicatorColor: Paleta.amarillo,
+              backgroundColor: Colors.white,
+              indicatorColor: Paleta.ruta.withValues(alpha: .14),
+              height: 68,
               selectedIndex: _pestana,
               onDestinationSelected: (i) => setState(() => _pestana = i),
               destinations: const [
@@ -62,64 +66,76 @@ class _PantallaInicioState extends State<PantallaInicio> {
     );
   }
 
-  Widget _ladoALado() => const Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(24, 4, 12, 24),
-            child: _MarcoTelefono(child: RepartidorVista()),
-          ),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(12, 4, 24, 0),
-              child: SupervisorVista(),
+  /// El teléfono se apoya sobre el borde del mapa.
+  Widget _ladoALado() => ColoredBox(
+        color: Paleta.fondo,
+        child: Stack(children: [
+          Positioned.fill(
+            left: 380,
+            child: ColoredBox(
+              color: Colors.white,
+              child: SupervisorVista(margenIzquierdo: 44, aviso: _aviso()),
             ),
           ),
-        ],
+          const Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: 424,
+            child: Center(
+              child: _MarcoTelefono(child: RepartidorVista(enMarco: true)),
+            ),
+          ),
+        ]),
       );
 
-  Widget _pestanas() => IndexedStack(index: _pestana, children: const [
-        RepartidorVista(),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
-          child: SupervisorVista(),
-        ),
-      ]);
+  Widget _pestanas() => IndexedStack(
+        index: _pestana,
+        sizing: StackFit.expand,
+        children: const [RepartidorVista(), SupervisorVista()],
+      );
+
+  Widget? _aviso() {
+    final paso = widget.paso;
+    return paso == null
+        ? null
+        : _Aviso(texto: paso, alCerrar: widget.alCerrarPaso);
+  }
+
+  Widget _avisoAngosto() => AnimatedSize(
+        duration: const Duration(milliseconds: 220),
+        alignment: Alignment.topCenter,
+        child: SizedBox(width: double.infinity, child: _aviso()),
+      );
 
   Widget _barraAncha() => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
+        padding: const EdgeInsets.fromLTRB(24, 11, 24, 11),
         child: Row(children: [
           const _Marca(),
-          const SizedBox(width: 20),
+          const SizedBox(width: 22),
           const Expanded(
             child: Text(
               'Entregas en terreno que siguen funcionando sin internet',
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: Paleta.grava, fontSize: 15),
+              style: TextStyle(color: Paleta.gris, fontSize: 15),
             ),
           ),
           TextButton(
             onPressed: () => launchUrl(_codigo),
-            style: TextButton.styleFrom(foregroundColor: Paleta.papel),
             child: const Text('Ver código'),
           ),
+          const SizedBox(width: 6),
           TextButton(
             onPressed: widget.alReiniciar,
-            style: TextButton.styleFrom(foregroundColor: Paleta.papel),
             child: const Text('Reiniciar'),
           ),
-          const SizedBox(width: 8),
-          OutlinedButton.icon(
+          const SizedBox(width: 14),
+          OutlinedButton(
             key: const Key('boton-demo'),
             onPressed: widget.alCorrerDemo,
-            icon: const Icon(Icons.play_arrow),
-            label: const Text('Ver demo guiada'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Paleta.amarillo,
-              side: const BorderSide(color: Paleta.amarillo),
-            ),
+            child: const Text('Ver demo'),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           const BotonRed(),
         ]),
       );
@@ -131,13 +147,11 @@ class _PantallaInicioState extends State<PantallaInicio> {
           const Spacer(),
           const BotonRed(),
           PopupMenuButton<VoidCallback>(
-            iconColor: Paleta.papel,
             tooltip: 'Más opciones',
             onSelected: (accion) => accion(),
             itemBuilder: (_) => [
               PopupMenuItem(
-                  value: widget.alCorrerDemo,
-                  child: const Text('Ver demo guiada')),
+                  value: widget.alCorrerDemo, child: const Text('Ver demo')),
               PopupMenuItem(
                   value: widget.alReiniciar, child: const Text('Reiniciar')),
               PopupMenuItem(
@@ -160,12 +174,12 @@ class BotonRed extends StatelessWidget {
       key: const Key('boton-red'),
       onPressed: context.read<ConexionCubit>().alternar,
       icon: Icon(enLinea ? Icons.wifi_off : Icons.wifi, size: 20),
-      label: Text(enLinea ? 'Cortar internet' : 'Reconectar'),
+      label: Text(enLinea ? 'Cortar señal' : 'Reconectar'),
       style: FilledButton.styleFrom(
-        backgroundColor: enLinea ? Paleta.amarillo : Paleta.verdeClaro,
-        foregroundColor: Paleta.tinta,
+        backgroundColor: enLinea ? Paleta.tinta : Paleta.ruta,
         minimumSize: const Size(0, 44),
         padding: const EdgeInsets.symmetric(horizontal: 14),
+        textStyle: senal(17),
       ),
     );
   }
@@ -178,57 +192,90 @@ class _Marca extends StatelessWidget {
   Widget build(BuildContext context) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Transform.rotate(
-            angle: .785398,
-            child: Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                color: Paleta.amarillo,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Transform.rotate(
-                angle: -.785398,
-                child: const Icon(Icons.sync, size: 15, color: Paleta.tinta),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Text('RutaSync', style: senal(24, color: Paleta.papel)),
+          const CustomPaint(size: Size.square(30), painter: _PintorMarca()),
+          const SizedBox(width: 10),
+          Text('RutaSync', style: senal(25)),
         ],
       );
 }
 
-class _Paso extends StatelessWidget {
-  const _Paso({required this.texto, required this.alCerrar});
+/// Dos paradas unidas por una ruta.
+class _PintorMarca extends CustomPainter {
+  const _PintorMarca();
 
-  final String? texto;
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 30);
+    canvas.drawRRect(
+      RRect.fromLTRBR(0, 0, 30, 30, const Radius.circular(7)),
+      Paint()..color = Paleta.ruta,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(8, 23)
+        ..lineTo(8, 16.5)
+        ..arcToPoint(const Offset(12, 12.5), radius: const Radius.circular(4))
+        ..lineTo(18, 12.5)
+        ..arcToPoint(const Offset(22, 8.5),
+            radius: const Radius.circular(4), clockwise: false)
+        ..lineTo(22, 7),
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3,
+    );
+    canvas
+      ..drawCircle(const Offset(8, 23), 2.8, Paint()..color = Colors.white)
+      ..drawCircle(const Offset(22, 7), 2.8, Paint()..color = Paleta.sinSenal);
+  }
+
+  @override
+  bool shouldRepaint(_PintorMarca anterior) => false;
+}
+
+/// Lo que está pasando en la demo guiada.
+class _Aviso extends StatelessWidget {
+  const _Aviso({required this.texto, required this.alCerrar});
+
+  final String texto;
   final VoidCallback alCerrar;
 
   @override
-  Widget build(BuildContext context) => AnimatedSize(
-        duration: const Duration(milliseconds: 220),
-        alignment: Alignment.topCenter,
-        child: texto == null
-            ? const SizedBox(width: double.infinity)
-            : Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(bottom: 12),
-                color: Paleta.amarillo,
-                padding: const EdgeInsets.fromLTRB(24, 6, 12, 6),
-                child: Row(children: [
-                  Expanded(
-                    child: Text(texto!,
-                        style: senal(18, color: Paleta.tinta, alto: 1.25)),
-                  ),
-                  IconButton(
-                    onPressed: alCerrar,
-                    tooltip: 'Ocultar explicación',
-                    icon: const Icon(Icons.close, color: Paleta.tinta),
-                  ),
-                ]),
-              ),
-      );
+  Widget build(BuildContext context) {
+    final flota = MediaQuery.sizeOf(context).width >= 1000;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 7, 7, 7),
+      constraints: const BoxConstraints(maxWidth: 640),
+      decoration: BoxDecoration(
+        color: Paleta.tinta,
+        borderRadius: BorderRadius.circular(flota ? 8 : 0),
+        boxShadow: [
+          if (flota)
+            BoxShadow(
+              color: Paleta.tinta.withValues(alpha: .32),
+              blurRadius: 30,
+              offset: const Offset(0, 10),
+            ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: flota ? MainAxisSize.min : MainAxisSize.max,
+        children: [
+          Flexible(
+            fit: flota ? FlexFit.loose : FlexFit.tight,
+            child:
+                Text(texto, style: senal(18, color: Colors.white, alto: 1.25)),
+          ),
+          const SizedBox(width: 6),
+          IconButton(
+            onPressed: alCerrar,
+            tooltip: 'Ocultar explicación',
+            icon: const Icon(Icons.close, size: 20, color: Colors.white),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _MarcoTelefono extends StatelessWidget {
@@ -237,20 +284,26 @@ class _MarcoTelefono extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: Container(
-          width: 384,
-          constraints: const BoxConstraints(maxHeight: 820),
-          padding: const EdgeInsets.all(9),
-          decoration: BoxDecoration(
-            color: Colors.black,
-            borderRadius: BorderRadius.circular(38),
-            border: Border.all(color: Paleta.berma, width: 2),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(29),
-            child: child,
-          ),
+  Widget build(BuildContext context) => Container(
+        width: 364,
+        margin: const EdgeInsets.symmetric(vertical: 18),
+        constraints: const BoxConstraints(maxHeight: 780),
+        padding: const EdgeInsets.all(9),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0D1526),
+          borderRadius: BorderRadius.circular(50),
+          border: Border.all(color: const Color(0xFF3A4860), width: 1.5),
+          boxShadow: [
+            BoxShadow(
+              color: Paleta.tinta.withValues(alpha: .34),
+              blurRadius: 60,
+              offset: const Offset(0, 26),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(40),
+          child: child,
         ),
       );
 }

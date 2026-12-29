@@ -12,6 +12,7 @@ class Operacion extends Equatable {
     required this.versionBase,
     this.recibe,
     this.motivo,
+    this.foto,
     this.firma = const [],
   });
 
@@ -23,6 +24,7 @@ class Operacion extends Equatable {
         versionBase: j['versionBase'] as int,
         recibe: j['recibe'] as String?,
         motivo: j['motivo'] as String?,
+        foto: j['foto'] as String?,
         firma: firmaDesdeJson(j['firma']),
       );
 
@@ -37,6 +39,7 @@ class Operacion extends Equatable {
   final int versionBase;
   final String? recibe;
   final String? motivo;
+  final String? foto;
   final Firma firma;
 
   Map<String, dynamic> toJson() => {
@@ -47,6 +50,7 @@ class Operacion extends Equatable {
         'versionBase': versionBase,
         'recibe': recibe,
         'motivo': motivo,
+        'foto': foto,
         'firma': firma,
       };
 

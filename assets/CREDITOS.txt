@@ -1,0 +1,11 @@
+Mapas: OpenFreeMap (openfreemap.org), © OpenMapTiles, datos de OpenStreetMap
+(openstreetmap.org/copyright). Colores propios. Las calles de la ruta se
+calcularon con OSRM sobre los mismos datos.
+
+Fotografías: Unsplash (unsplash.com/license), uso comercial permitido.
+  paquete1: unsplash.com/photos/_My6Tbu09ks
+  paquete2: unsplash.com/photos/Yji-AlsZpHU
+  paquete3: unsplash.com/photos/t_dy7izleIQ
+  fachada: unsplash.com/photos/Z7QmCFE6i6I
+
+Tipografía: Barlow, licencia en assets/fuentes/OFL.txt.

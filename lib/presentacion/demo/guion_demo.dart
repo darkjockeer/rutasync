@@ -1,3 +1,4 @@
+import '../../datos/fotos_ejemplo.dart';
 import '../../dependencias.dart';
 import '../../dominio/entrega.dart';
 
@@ -22,10 +23,13 @@ Stream<String> correrGuion(
   if (paradas.length < 3) return;
 
   yield 'Sigue trabajando. Las entregas quedan guardadas en su teléfono.';
-  await deps.repositorio
-      .confirmar(paradas[0].id, recibe: 'Marcela Soto', firma: firmaDeEjemplo);
+  await deps.repositorio.confirmar(paradas[0].id,
+      recibe: 'Marcela Soto',
+      foto: fotoDelPaquete(paradas[0].orden),
+      firma: firmaDeEjemplo);
   await esperar(.6);
-  await deps.repositorio.marcarFallida(paradas[1].id, motivo: 'No había nadie');
+  await deps.repositorio.marcarFallida(paradas[1].id,
+      motivo: 'No había nadie', foto: fotoDelLugar);
   await esperar();
 
   yield 'El panel no sabe nada. El supervisor cancela la parada '
@@ -34,8 +38,10 @@ Stream<String> correrGuion(
   await esperar();
 
   yield '…que el repartidor acaba de entregar. Hay un conflicto.';
-  await deps.repositorio
-      .confirmar(paradas[2].id, recibe: 'Laura Pizarro', firma: firmaDeEjemplo);
+  await deps.repositorio.confirmar(paradas[2].id,
+      recibe: 'Laura Pizarro',
+      foto: fotoDelPaquete(paradas[2].orden),
+      firma: firmaDeEjemplo);
   await esperar(1.2);
 
   yield 'Vuelve la señal. La cola se envía sola y en orden.';
@@ -43,7 +49,7 @@ Stream<String> correrGuion(
   await esperar(1.4);
 
   yield 'Nada se perdió. El conflicto quedó marcado para revisión, '
-      'con la firma como respaldo.';
+      'con la foto y la firma como respaldo.';
 }
 
 const Firma firmaDeEjemplo = [

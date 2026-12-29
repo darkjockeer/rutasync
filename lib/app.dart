@@ -82,7 +82,7 @@ class _RutaSyncAppState extends State<RutaSyncApp> {
       debugShowCheckedModeBanner: false,
       theme: temaRutaSync(),
       home: deps == null
-          ? const Scaffold(backgroundColor: Paleta.asfalto)
+          ? const Scaffold(backgroundColor: Colors.white)
           : MultiBlocProvider(
               key: ObjectKey(deps),
               providers: [

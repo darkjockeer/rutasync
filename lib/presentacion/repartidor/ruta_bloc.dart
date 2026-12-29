@@ -13,18 +13,21 @@ final class RutaIniciada extends RutaEvento {
 }
 
 final class EntregaConfirmada extends RutaEvento {
-  const EntregaConfirmada(this.id, {required this.recibe, required this.firma});
+  const EntregaConfirmada(this.id,
+      {required this.recibe, required this.firma, this.foto});
 
   final String id;
   final String recibe;
+  final String? foto;
   final Firma firma;
 }
 
 final class EntregaFallida extends RutaEvento {
-  const EntregaFallida(this.id, {required this.motivo});
+  const EntregaFallida(this.id, {required this.motivo, this.foto});
 
   final String id;
   final String motivo;
+  final String? foto;
 }
 
 /// La pantalla envía eventos y dibuja el estado. No sabe si hay internet:
@@ -36,10 +39,10 @@ class RutaBloc extends Bloc<RutaEvento, Ruta> {
       await _repositorio.cargar();
       await escucha;
     });
-    on<EntregaConfirmada>((e, _) =>
-        _repositorio.confirmar(e.id, recibe: e.recibe, firma: e.firma));
-    on<EntregaFallida>(
-        (e, _) => _repositorio.marcarFallida(e.id, motivo: e.motivo));
+    on<EntregaConfirmada>((e, _) => _repositorio.confirmar(e.id,
+        recibe: e.recibe, foto: e.foto, firma: e.firma));
+    on<EntregaFallida>((e, _) =>
+        _repositorio.marcarFallida(e.id, motivo: e.motivo, foto: e.foto));
   }
 
   final EntregasRepositorio _repositorio;

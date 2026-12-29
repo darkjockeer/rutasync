@@ -19,12 +19,6 @@ class PanelEstado extends Equatable {
   int atrasadas(DateTime ahora) =>
       entregas.where((e) => e.atrasada(ahora)).length;
 
-  /// Lo último que supo el servidor, de lo más nuevo a lo más antiguo.
-  List<Entrega> get actividad => [
-        for (final e in entregas)
-          if (e.recibidaEn != null) e,
-      ]..sort((a, b) => b.recibidaEn!.compareTo(a.recibidaEn!));
-
   @override
   List<Object?> get props => [entregas];
 }

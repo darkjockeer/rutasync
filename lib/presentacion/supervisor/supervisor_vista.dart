@@ -1,56 +1,82 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../dominio/entrega.dart';
 import '../comun/tema.dart';
-import '../demo/conexion_cubit.dart';
 import 'mapa_ruta.dart';
 import 'panel_cubit.dart';
 
 /// Lo que ve la oficina. Solo muestra lo que ya llegó al servidor.
 class SupervisorVista extends StatelessWidget {
-  const SupervisorVista({super.key});
+  const SupervisorVista({super.key, this.margenIzquierdo = 0, this.aviso});
+
+  /// Franja que en pantallas anchas queda debajo del teléfono.
+  final double margenIzquierdo;
+
+  /// Explicación de la demo, que se muestra sobre el mapa.
+  final Widget? aviso;
 
   @override
   Widget build(BuildContext context) {
     final panel = context.watch<PanelCubit>().state;
     return LayoutBuilder(builder: (context, limites) {
-      final dosColumnas = limites.maxWidth >= 720;
-      final paradas = _Paradas(panel: panel);
-      final actividad = _Actividad(panel: panel);
+      final ancho = limites.maxWidth - margenIzquierdo;
+      final compacto = ancho < 560;
+      final columnas = switch (ancho) {
+        >= 880 => 4,
+        >= 640 => 3,
+        >= 440 => 2,
+        _ => 1,
+      };
       return ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          _Avance(panel: panel),
-          const SizedBox(height: 16),
-          Container(
-            height: dosColumnas ? 300 : 220,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: Paleta.calzada,
-              borderRadius: BorderRadius.circular(14),
+          if (compacto)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+              child: _Avance(panel: panel),
             ),
-            child: MapaRuta(entregas: panel.entregas),
+          Stack(children: [
+            MapaRuta(entregas: panel.entregas, compacto: compacto),
+            if (!compacto)
+              Positioned(
+                left: margenIzquierdo + 24,
+                top: 22,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 15),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Paleta.tinta.withValues(alpha: .14),
+                        blurRadius: 28,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: _Avance(panel: panel),
+                ),
+              ),
+            Positioned(
+              left: margenIzquierdo + 24,
+              right: 24,
+              bottom: 24,
+              child: Center(child: aviso),
+            ),
+            const Positioned(right: 6, bottom: 3, child: _Creditos()),
+          ]),
+          Padding(
+            padding: EdgeInsets.only(left: margenIzquierdo),
+            child: _Paradas(entregas: panel.entregas, columnas: columnas),
           ),
-          const SizedBox(height: 20),
-          if (dosColumnas)
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(flex: 6, child: paradas),
-              const SizedBox(width: 28),
-              Expanded(flex: 5, child: actividad),
-            ])
-          else ...[
-            actividad,
-            const SizedBox(height: 20),
-            paradas,
-          ],
         ],
       );
     });
   }
 }
 
-/// Un bloque por parada, pintado según su estado.
 class _Avance extends StatelessWidget {
   const _Avance({required this.panel});
 
@@ -58,184 +84,187 @@ class _Avance extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final conSenal = context.watch<ConexionCubit>().state;
-    final atrasadas = panel.atrasadas(DateTime.now());
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Wrap(
-        spacing: 16,
-        runSpacing: 4,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Text('${panel.cerradas} de ${panel.entregas.length} paradas cerradas',
-              key: const Key('avance'), style: senal(30, color: Paleta.papel)),
-          if (!conSenal)
-            const Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.wifi_off, size: 17, color: Paleta.amarillo),
-              SizedBox(width: 6),
-              Text('Sin contacto con el repartidor',
-                  style: TextStyle(
-                      color: Paleta.amarillo, fontWeight: FontWeight.w600)),
-            ]),
-        ],
-      ),
-      const SizedBox(height: 12),
-      Row(children: [
-        for (final e in panel.entregas)
-          Expanded(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 350),
-              height: 12,
-              margin: const EdgeInsets.only(right: 4),
-              decoration: BoxDecoration(
-                color:
-                    e.enRevision ? Paleta.violetaClaro : e.estado.sobreAsfalto,
-                borderRadius: BorderRadius.circular(3),
-              ),
+    final cuentas = [
+      _cuenta(panel.contar(EstadoEntrega.entregada) - panel.enRevision,
+          'entregada', 'entregadas'),
+      _cuenta(
+          panel.contar(EstadoEntrega.fallida), 'no entregada', 'no entregadas'),
+      _cuenta(panel.enRevision, 'en revisión', 'en revisión'),
+      _cuenta(panel.contar(EstadoEntrega.cancelada), 'cancelada', 'canceladas'),
+      _cuenta(panel.atrasadas(DateTime.now()), 'atrasada', 'atrasadas'),
+    ].nonNulls;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('${panel.cerradas} de ${panel.entregas.length} paradas cerradas',
+            key: const Key('avance'), style: senal(27)),
+        const SizedBox(height: 2),
+        Text(cuentas.isEmpty ? 'La ruta va a tiempo' : cuentas.join(', '),
+            style: const TextStyle(color: Paleta.gris, fontSize: 15)),
+      ],
+    );
+  }
+
+  static String? _cuenta(int n, String una, String varias) =>
+      n <= 0 ? null : '$n ${n == 1 ? una : varias}';
+}
+
+class _Creditos extends StatelessWidget {
+  const _Creditos();
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: () =>
+            launchUrl(Uri.parse('https://www.openstreetmap.org/copyright')),
+        child: Container(
+          color: Colors.white.withValues(alpha: .75),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: const Text(
+            '© OpenFreeMap © OpenMapTiles © OpenStreetMap',
+            style: TextStyle(fontSize: 11, color: Paleta.gris),
+          ),
+        ),
+      );
+}
+
+/// Todas las paradas en una cuadrícula, para verlas sin desplazarse.
+class _Paradas extends StatelessWidget {
+  const _Paradas({required this.entregas, required this.columnas});
+
+  final List<Entrega> entregas;
+  final int columnas;
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        for (var i = 0; i < entregas.length; i += columnas)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var j = i; j < i + columnas; j++)
+                  Expanded(
+                    child: j < entregas.length
+                        ? _Parada(
+                            entrega: entregas[j],
+                            alta: columnas > 1,
+                            ultima: j == i + columnas - 1,
+                          )
+                        : const SizedBox(),
+                  ),
+              ],
             ),
           ),
-      ]),
-      const SizedBox(height: 12),
-      Wrap(spacing: 22, runSpacing: 6, children: [
-        _Cuenta(panel.contar(EstadoEntrega.entregada), 'entregadas',
-            Paleta.verdeClaro),
-        _Cuenta(panel.contar(EstadoEntrega.fallida), 'no entregadas',
-            Paleta.rojoClaro),
-        _Cuenta(atrasadas, 'atrasadas', Paleta.amarillo),
-        _Cuenta(panel.enRevision, 'en revisión', Paleta.violetaClaro),
-      ]),
-    ]);
-  }
+      ]);
 }
 
-class _Cuenta extends StatelessWidget {
-  const _Cuenta(this.numero, this.texto, this.color);
+class _Parada extends StatelessWidget {
+  const _Parada({
+    required this.entrega,
+    required this.alta,
+    required this.ultima,
+  });
 
-  final int numero;
-  final String texto;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Text.rich(TextSpan(children: [
-        TextSpan(
-            text: '$numero ',
-            style: senal(20, color: numero == 0 ? Paleta.grava : color)),
-        TextSpan(
-            text: texto,
-            style: const TextStyle(color: Paleta.grava, fontSize: 15)),
-      ]));
-}
-
-class _Paradas extends StatelessWidget {
-  const _Paradas({required this.panel});
-
-  final PanelEstado panel;
+  final Entrega entrega;
+  final bool alta;
+  final bool ultima;
 
   @override
   Widget build(BuildContext context) {
-    final ahora = DateTime.now();
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Paradas', style: senal(20, color: Paleta.papel)),
-      const SizedBox(height: 6),
-      for (final e in panel.entregas)
-        Container(
-          constraints: const BoxConstraints(minHeight: 50),
-          decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Paleta.berma))),
-          child: Row(children: [
-            SizedBox(
-              width: 26,
-              child: Text('${e.orden}', style: senal(17, color: Paleta.grava)),
-            ),
-            Expanded(
-              child: Text(e.cliente,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Paleta.papel, fontSize: 15)),
-            ),
-            const SizedBox(width: 8),
-            if (e.pendiente) ...[
-              Text(hora(e.limite),
-                  style: TextStyle(
-                      color:
-                          e.atrasada(ahora) ? Paleta.amarillo : Paleta.grava)),
-              TextButton(
-                key: Key('cancelar-${e.id}'),
-                onPressed: () => context.read<PanelCubit>().cancelar(e.id),
-                style: TextButton.styleFrom(foregroundColor: Paleta.papel),
-                child: const Text('Cancelar'),
+    final e = entrega;
+    final foto = e.foto;
+    const linea = BorderSide(color: Paleta.linea);
+    return Container(
+      constraints: BoxConstraints(minHeight: alta ? 142 : 0),
+      padding: const EdgeInsets.fromLTRB(18, 16, 14, 12),
+      decoration: BoxDecoration(
+        border: Border(bottom: linea, right: ultima ? BorderSide.none : linea),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text.rich(
+                TextSpan(children: [
+                  TextSpan(
+                      text: '${e.orden}  ',
+                      style: const TextStyle(color: Paleta.gris)),
+                  TextSpan(text: e.cliente),
+                ]),
+                style: senal(18, alto: 1.15),
               ),
-            ] else
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: Text(
-                  e.enRevision ? 'En revisión' : e.estado.nombre,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: e.enRevision
-                        ? Paleta.violetaClaro
-                        : e.estado.sobreAsfalto,
-                  ),
-                ),
-              ),
-          ]),
+              const SizedBox(height: 3),
+              ...e.pendiente ? _pendiente(context, e) : _cerrada(e),
+            ],
+          ),
         ),
-    ]);
+        if (foto != null) ...[
+          const SizedBox(width: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(5),
+            child: Image.asset(foto,
+                width: 74,
+                height: 74,
+                fit: BoxFit.cover,
+                semanticLabel: 'Foto del comprobante'),
+          ),
+        ],
+      ]),
+    );
   }
-}
 
-class _Actividad extends StatelessWidget {
-  const _Actividad({required this.panel});
-
-  final PanelEstado panel;
-
-  @override
-  Widget build(BuildContext context) {
-    final eventos = panel.actividad;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Lo último que llegó', style: senal(20, color: Paleta.papel)),
-      const SizedBox(height: 10),
-      if (eventos.isEmpty)
-        const Text(
-          'Todavía no hay novedades. Registra una entrega en el teléfono y '
-          'aparecerá aquí.',
-          style: TextStyle(color: Paleta.grava, height: 1.4),
+  List<Widget> _pendiente(BuildContext context, Entrega e) {
+    final tarde = e.atrasada(DateTime.now());
+    return [
+      Text(
+        tarde
+            ? 'Atrasada, era a las ${hora(e.limite)}'
+            : 'Antes de las ${hora(e.limite)}',
+        style: tarde
+            ? const TextStyle(
+                color: Paleta.sinSenalTexto, fontWeight: FontWeight.w600)
+            : const TextStyle(color: Paleta.gris),
+      ),
+      TextButton(
+        key: Key('cancelar-${e.id}'),
+        onPressed: () => context.read<PanelCubit>().cancelar(e.id),
+        style: TextButton.styleFrom(
+          foregroundColor: Paleta.gris,
+          padding: EdgeInsets.zero,
+          minimumSize: const Size(0, 38),
+          textStyle: const TextStyle(
+            fontFamily: 'Barlow',
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            decoration: TextDecoration.underline,
+          ),
         ),
-      for (final e in eventos)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(
-              width: 50,
-              child: Text(hora(e.recibidaEn!),
-                  style: senal(16, color: Paleta.grava, alto: 1.35)),
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${e.cliente}: ${e.estado.nombre.toLowerCase()}',
-                    style: const TextStyle(color: Paleta.papel, fontSize: 15),
-                  ),
-                  if (e.recibe != null || e.motivo != null)
-                    Text(e.motivo ?? 'Recibió ${e.recibe}',
-                        style: const TextStyle(color: Paleta.grava)),
-                  if (e.desfase.inSeconds >= 2)
-                    Text(
-                      'Hecho sin señal, llegó ${duracion(e.desfase)} después',
-                      style: const TextStyle(color: Paleta.amarillo),
-                    ),
-                  if (e.enRevision)
-                    const Text(
-                      'La habías cancelado, pero ya estaba hecha. '
-                      'Revísala con el cliente.',
-                      style: TextStyle(color: Paleta.violetaClaro),
-                    ),
-                ],
-              ),
-            ),
-          ]),
+        child: const Text('Cancelar'),
+      ),
+    ];
+  }
+
+  List<Widget> _cerrada(Entrega e) {
+    final quien = e.recibe == null ? e.motivo : 'Recibió ${e.recibe}';
+    return [
+      Text(
+        e.enRevision ? 'En revisión' : e.estado.nombre,
+        style: TextStyle(
+          color: e.enRevision ? Paleta.violeta : e.estado.color,
+          fontWeight: FontWeight.w600,
         ),
-    ]);
+      ),
+      if (e.enRevision)
+        const Text('La cancelaste, pero ya estaba hecha.',
+            style: TextStyle(color: Paleta.gris))
+      else if (quien != null)
+        Text(quien, style: const TextStyle(color: Paleta.gris)),
+      if (e.hechaSinSenal)
+        Text(
+          'Hecha sin señal, llegó ${duracion(e.desfase)} después',
+          style: const TextStyle(color: Paleta.sinSenalTexto),
+        ),
+    ];
   }
 }

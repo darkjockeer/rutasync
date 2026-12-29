@@ -44,7 +44,8 @@ void main() {
     });
 
     test('la cola sobrevive a cerrar la app', () async {
-      await deps.repositorio.confirmar('RS-1041', recibe: 'Ana');
+      await deps.repositorio
+          .confirmar('RS-1041', recibe: 'Ana', foto: 'paquete.webp');
       await deps.cerrar();
 
       deps = crear();
@@ -52,17 +53,20 @@ void main() {
       await esperarEnvio();
 
       expect(deps.api.ruta.first.recibe, 'Ana');
+      expect(deps.api.ruta.first.foto, 'paquete.webp');
     });
 
     test('al reconectar envía todo', () async {
       await deps.repositorio.confirmar('RS-1041', recibe: 'Ana');
-      await deps.repositorio.marcarFallida('RS-1042', motivo: 'Nadie');
+      await deps.repositorio
+          .marcarFallida('RS-1042', motivo: 'Nadie', foto: 'lugar.webp');
 
       deps.red.cambiar(enLinea: true);
       await esperarEnvio();
 
       expect(deps.api.ruta[0].estado, EstadoEntrega.entregada);
       expect(deps.api.ruta[1].estado, EstadoEntrega.fallida);
+      expect(deps.api.ruta[1].foto, 'lugar.webp');
       expect(deps.api.ruta.where((e) => e.enRevision), isEmpty);
     });
 

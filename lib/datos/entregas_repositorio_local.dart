@@ -75,12 +75,14 @@ class EntregasRepositorioLocal implements EntregasRepositorio {
 
   @override
   Future<void> confirmar(String id,
-          {required String recibe, Firma firma = const []}) =>
-      _registrar(id, EstadoEntrega.entregada, recibe: recibe, firma: firma);
+          {required String recibe, String? foto, Firma firma = const []}) =>
+      _registrar(id, EstadoEntrega.entregada,
+          recibe: recibe, foto: foto, firma: firma);
 
   @override
-  Future<void> marcarFallida(String id, {required String motivo}) =>
-      _registrar(id, EstadoEntrega.fallida, motivo: motivo);
+  Future<void> marcarFallida(String id,
+          {required String motivo, String? foto}) =>
+      _registrar(id, EstadoEntrega.fallida, motivo: motivo, foto: foto);
 
   @override
   Future<void> sincronizar() async {
@@ -118,6 +120,7 @@ class EntregasRepositorioLocal implements EntregasRepositorio {
     EstadoEntrega estado, {
     String? recibe,
     String? motivo,
+    String? foto,
     Firma firma = const [],
   }) async {
     final entrega = _entregas.firstWhere((e) => e.id == id);
@@ -131,6 +134,7 @@ class EntregasRepositorioLocal implements EntregasRepositorio {
                 estado: estado,
                 recibe: recibe,
                 motivo: motivo,
+                foto: foto,
                 firma: firma,
                 registradaEn: momento,
               )
@@ -146,6 +150,7 @@ class EntregasRepositorioLocal implements EntregasRepositorio {
         versionBase: entrega.version,
         recibe: recibe,
         motivo: motivo,
+        foto: foto,
         firma: firma,
       ),
     ];

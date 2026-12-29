@@ -21,10 +21,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sin señal'), findsOneWidget);
 
-    // El primer resultado es el teléfono; el segundo, el panel.
-    await tester.tap(find.text('Ferretería El Roble').first);
+    await tester.tap(find.byKey(const Key('registrar')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('escanear')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tomar-foto')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('firma')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('campo-recibe')), 'Ana Rojas');
     await tester.drag(find.byKey(const Key('firma')), const Offset(60, 20));
@@ -42,15 +45,16 @@ void main() {
 
     expect(find.byKey(const Key('cola')), findsNothing);
     expect(find.text('1 de 8 paradas cerradas'), findsOneWidget);
+    expect(find.bySemanticsLabel('Foto del comprobante'), findsOneWidget);
   });
 
   testWidgets('en un teléfono usa pestañas y no se desborda', (tester) async {
     await abrir(tester, const Size(360, 740));
-    expect(find.text('Tu ruta de hoy'), findsOneWidget);
+    expect(find.text('Registrar entrega'), findsOneWidget);
 
     await tester.tap(find.text('Supervisor'));
     await tester.pumpAndSettle();
-    expect(find.text('Lo último que llegó'), findsOneWidget);
+    expect(find.text('0 de 8 paradas cerradas'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
